@@ -1,7 +1,7 @@
 {
   "name": "CigCounter",
   "short_name": "CigCounter",
-  "description": "Contador diario de cigarrillos, sincronizado con GitHub.",
+  "description": "Contador diario de cigarrillos: registrá cada uno y compará tu día con el de ayer.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
@@ -26,5 +26,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "id": "/cigCounter/",
+  "lang": "es",
+  "orientation": "portrait",
+  "categories": [
+    "health",
+    "lifestyle"
   ]
 }
