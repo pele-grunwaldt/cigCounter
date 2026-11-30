@@ -1,6 +1,6 @@
 // Service worker: cachea el shell para offline, pero prioriza la red para el
 // HTML así las actualizaciones de la app llegan al celular sin quedar pegadas.
-const CACHE = "cigcounter-v8";
+const CACHE = "cigcounter-v9";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
@@ -20,9 +20,6 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-
-  // Nunca cachear las llamadas a la API de GitHub (siempre red).
-  if (url.hostname === "api.github.com") return;
 
   // Documentos/navegación (el HTML de la app): network-first, con caché de respaldo offline.
   const isDoc = req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html");

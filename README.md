@@ -1,74 +1,42 @@
 # 🚬 CigCounter
 
-Contador diario de cigarrillos. Lo abrís desde el celular, tocás un botón cada
-vez que fumás, y con un toque sincronizás todo a este repo de GitHub. Después,
-desde la computadora (o desde Claude Code), hacés `git pull` y analizás los datos.
+Contador diario de cigarrillos para el celular. Tocás un botón cada vez que fumás
+y la app te muestra cómo vas hoy comparado con ayer.
+
+**Todo se guarda en el propio teléfono.** No hay cuentas, tokens ni sincronización:
+la app funciona sin internet una vez instalada.
 
 ## Cómo funciona
 
-```
-[Celular]  tocás "Fumé uno"  →  se guarda al instante (local, offline)
-                ↓  botón "Sincronizar"
-        se guarda en GitHub  →  data/cigarettes.csv
-                ↓  git pull
-[Computadora / Claude Code]  →  análisis de los datos
-```
+- **Fumé uno:** registra el cigarrillo con su hora exacta. **Deshacer** quita el último.
+- **Hoy vs. ayer:** el número grande se pone verde si vas con menos cigarrillos que
+  ayer a igual tiempo transcurrido, y rojo si vas con más.
+- **☀️ Me desperté:** un toque registra la hora de despertar (tocalo de nuevo para
+  corregirla). La comparación con ayer se mide desde que despertaste cada día, así
+  que despertar a las 7 un día y a las 10 otro no distorsiona nada. Si falta la hora
+  de alguno de los dos días, compara desde las 5:00 para ambos.
+- **Día de 5:00 a 5:00:** un cigarrillo a las 00:15 cuenta en el día anterior.
+- **Tarjetas:** meta de hoy (ayer − 1), tiempo promedio entre cigarrillos hoy y el
+  promedio de los últimos 7 días.
+- **Historial:** tocá un día para ver la hora de cada cigarrillo y el tiempo entre uno y otro.
 
-- **Registro local:** cada cigarrillo se guarda en el navegador del celular
-  (localStorage), así que funciona sin internet.
-- **Sincronización:** el botón "Sincronizar" escribe los registros en
-  `data/cigarettes.csv` usando la API de GitHub. Hace *merge por ID*, así que
-  ni el celular ni ediciones desde la compu se pisan entre sí.
+## Instalar en el teléfono
 
-## Puesta en marcha (una sola vez)
+Abrí la URL de la app en el navegador del celular y elegí **Agregar a pantalla de
+inicio**. Desde ahí se abre como una app más.
 
-### 1. Publicar en GitHub Pages
-1. En el repo: **Settings → Pages**.
-2. En **Source** elegí la rama (ej. `main`) y carpeta `/ (root)`.
-3. Guardá. En un ratito la app queda en `https://pele-grunwaldt.github.io/cigcounter/`.
+> La app se entrega desde GitHub Pages, pero solo para descargarla/actualizarla: tus
+> datos nunca salen del teléfono.
 
-### 2. Generar un token de GitHub (gratis)
-1. GitHub → **Settings** → **Developer settings** → **Personal access tokens**
-   → **Fine-grained tokens** → **Generate new token**.
-2. **Repository access:** *Only select repositories* → `cigcounter`.
-3. **Permissions → Repository permissions → Contents:** *Read and write*.
-4. Generalo y copialo (no se vuelve a mostrar).
+## Cuidado con los datos
 
-### 3. Configurar la app en el celular
-1. Abrí la URL de GitHub Pages en el celular.
-2. (Opcional) *Agregar a pantalla de inicio* para que quede como una app.
-3. Tocá el engranaje ⚙️ y completá owner, repo, branch, ruta y **pegá el token**.
-   El token se guarda solo en tu celular, nunca se sube al repo.
+Como los registros viven solo en el teléfono, **se pierden si borrás los datos del
+navegador o desinstalás la app**. En ⚙️ → **Guardar una copia de mis datos** se genera
+un archivo `cigcounter-AAAA-MM-DD.json` (cigarrillos y horas de despertar) que podés
+mandarte por mail o guardar en Archivos/Drive.
 
-## Formato de datos (`data/cigarettes.csv`)
+## Archivos de datos históricos
 
-| columna    | ejemplo                     | descripción                          |
-|------------|-----------------------------|--------------------------------------|
-| `id`       | `lz3k9a2b`                  | id único de cada cigarrillo          |
-| `timestamp`| `2026-07-20T15:04:05-03:00` | fecha y hora locales (ISO 8601)      |
-| `date`     | `2026-07-20`               | fecha local (para agrupar por día)   |
-| `time`     | `15:04:05`                 | hora local                           |
-
-### Hora de despertar (`data/wakeups.csv`)
-
-Mismo formato, un registro por día (`id` = `w` + fecha del día, ej. `w2026-07-23`).
-Se marca con el botón **☀️ Me desperté** de la tarjeta de hoy (un toque registra
-"ahora"; tocándolo de nuevo se corrige la hora). La app lo usa para comparar hoy
-con ayer **a igual tiempo transcurrido desde que despertaste cada día**, en vez de
-desde una hora fija. Si falta la hora de alguno de los dos días, compara desde las
-5:00 para ambos, así nunca mezcla criterios. Va en un archivo aparte para no tocar
-`cigarettes.csv`.
-
-> El "día" arranca a las 5:00: un cigarrillo a las 00:15 cuenta en el día anterior.
-
-## Análisis desde la computadora / Claude Code
-
-```bash
-git pull
-
-# cigarrillos por día
-cut -d, -f3 data/cigarettes.csv | tail -n +2 | sort | uniq -c
-```
-
-O pedile a Claude Code directamente: *"analizá cuántos cigarrillos fumé por día
-esta semana"*.
+`data/cigarettes.csv` (y `data/wakeups.csv`, si existe) son los registros que se
+sincronizaron con GitHub **antes** de dejar la sincronización. Ya no se actualizan,
+pero quedan como respaldo de ese período.
