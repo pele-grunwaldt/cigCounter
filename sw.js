@@ -1,7 +1,7 @@
 // Service worker: cachea el shell para offline, pero prioriza la red para el
 // HTML así las actualizaciones de la app llegan al celular sin quedar pegadas.
-const CACHE = "cigcounter-v9";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const CACHE = "cigcounter-v10";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
