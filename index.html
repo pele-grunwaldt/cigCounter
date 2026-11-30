@@ -62,6 +62,13 @@
     .today .count.behind { color: var(--danger); }
     .today .count.tie { color: var(--accent); }
     .today .sub { color: var(--muted); font-size: 13px; min-height: 16px; }
+    .wake-pill {
+      margin-top: 14px; background: var(--card2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .wake-pill:active { transform: scale(0.97); }
+    .wake-pill.set { color: var(--muted); font-weight: 500; }
+    .wake-note { color: var(--muted); font-size: 12px; margin-top: 8px; min-height: 15px; }
 
     /* Botón grande */
     .smoke-btn {
@@ -94,27 +101,6 @@
     .stat .v.good { color: var(--ok); }
     .stat .v.bad { color: var(--danger); }
     .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
-
-    /* Gráfico de evolución */
-    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 14px 12px; }
-    .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
-    .range-toggle { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 2px; gap: 2px; }
-    .range-toggle button {
-      background: none; border: none; color: var(--muted); cursor: pointer;
-      font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px;
-    }
-    .range-toggle button.active { background: var(--card2); color: var(--text); }
-    .chart { position: relative; }
-    .chart .bars { display: flex; align-items: flex-end; gap: 2px; padding-left: 26px; }
-    .chart .gl { position: absolute; left: 26px; right: 0; border-top: 1px solid var(--grid, rgba(139,144,160,0.12)); }
-    .chart .gl-lbl { position: absolute; left: 0; transform: translateY(-50%); font-size: 9px; color: var(--muted); }
-    .chart .col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-    .chart .track { width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-    .chart .bar { width: 72%; max-width: 20px; background: var(--accent); border-radius: 3px 3px 1px 1px; min-height: 0; }
-    .chart .col.is-today .bar { background: var(--accent2); }
-    .chart .vlbl { font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .chart .xlbl { font-size: 8.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .chart .col.is-today .xlbl { color: var(--accent2); font-weight: 700; }
 
     /* Historial */
     .section-title { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 4px 2px; }
@@ -158,6 +144,7 @@
       color: var(--accent); font-weight: 700; font-size: 11px; min-width: 12px; text-align: right;
     }
     .time-chip .gap { color: var(--muted); font-size: 11px; }
+    .time-chip.wake { color: var(--muted); }
     .empty { color: var(--muted); text-align: center; padding: 20px; font-size: 14px; }
 
     .sync-status { font-size: 12px; color: var(--muted); text-align: center; min-height: 16px; }
@@ -218,6 +205,8 @@
     <div class="label">Hoy</div>
     <div class="count" id="todayCount">0</div>
     <div class="sub" id="todaySub">Ningún cigarrillo todavía</div>
+    <button class="wake-pill" id="wakeBtn">☀️ Me desperté</button>
+    <div class="wake-note" id="wakeNote"></div>
   </div>
 
   <button class="smoke-btn" id="smokeBtn">
@@ -234,18 +223,6 @@
     <div class="stat"><div class="v" id="statMeta">—</div><div class="k">Meta hoy</div></div>
     <div class="stat"><div class="v" id="statIntToday">—</div><div class="k">Entre cig. hoy</div></div>
     <div class="stat"><div class="v" id="statIntAvg">—</div><div class="k">Prom. intervalo</div></div>
-  </div>
-
-  <div class="chart-card">
-    <div class="chart-head">
-      <div class="section-title" style="margin:0">Evolución</div>
-      <div class="range-toggle" id="rangeToggle">
-        <button data-range="7" class="active">Semana</button>
-        <button data-range="30">Mes</button>
-        <button data-range="90">3 meses</button>
-      </div>
-    </div>
-    <div class="chart" id="evChart"></div>
   </div>
 
   <div class="section-title">Historial</div>
@@ -302,6 +279,21 @@
     </div>
   </div>
 
+  <!-- Modal: hora de despertar -->
+  <div class="modal-bg" id="wakeModal">
+    <div class="modal">
+      <h2>¿A qué hora te despertaste hoy?</h2>
+      <p class="hint">Con esto comparo tu día con el de ayer desde que arrancaste, no desde una hora fija.</p>
+      <div class="field">
+        <input id="wakeTime" type="time">
+      </div>
+      <div class="actions">
+        <button class="btn" id="wakeCancel">Cancelar</button>
+        <button class="btn primary" id="wakeSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -310,11 +302,13 @@
 
     const LS_EVENTS = "cig_events_v1";
     const LS_CONFIG = "cig_config_v1";
+    const LS_WAKES = "cig_wakes_v1";
 
     const $ = (id) => document.getElementById(id);
 
     // ---------- Estado ----------
     let events = load(LS_EVENTS, []);   // [{id, ts, synced}]
+    let wakes = load(LS_WAKES, []);     // [{id: "w<día>", ts, synced}] — uno por día lógico
     let config = load(LS_CONFIG, {
       owner: "pele-grunwaldt",
       repo: "cigcounter",
@@ -329,6 +323,7 @@
     }
     function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
     function saveEvents() { save(LS_EVENTS, events); }
+    function saveWakes() { save(LS_WAKES, wakes); }
 
     // ---------- Utilidades de fecha (hora local) ----------
     function pad(n) { return String(n).padStart(2, "0"); }
@@ -369,6 +364,52 @@
       toast("Deshecho");
     }
 
+    // ---------- Hora de despertar ----------
+    // Un registro por día lógico (id "w2026-07-23"). Sirve para comparar hoy con ayer
+    // desde que arrancó cada día, en vez de desde una hora fija.
+    const wakeId = (day) => "w" + day;
+    function wakeFor(day) { return wakes.find(w => w.id === wakeId(day)) || null; }
+
+    function setWake(day, date) {
+      const rec = { id: wakeId(day), ts: localISO(date), synced: false };
+      const i = wakes.findIndex(w => w.id === rec.id);
+      if (i >= 0) wakes[i] = rec; else wakes.push(rec);
+      saveWakes();
+    }
+
+    // Primer toque del día: registra "ahora". Si ya hay hora, abre el cuadro para corregirla.
+    function onWakeTap() {
+      const today = currentDay();
+      if (wakeFor(today)) { openWakeModal(); return; }
+      setWake(today, new Date());
+      render();
+      toast("☀️ ¡Buen día!");
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+
+    function openWakeModal() {
+      const w = wakeFor(currentDay());
+      const n = new Date();
+      $("wakeTime").value = w ? w.ts.slice(11, 16) : `${pad(n.getHours())}:${pad(n.getMinutes())}`;
+      $("wakeModal").classList.add("open");
+    }
+    function closeWakeModal() { $("wakeModal").classList.remove("open"); }
+
+    function saveWakeTime() {
+      const v = $("wakeTime").value;               // "HH:MM"
+      if (!v) { toast("Elegí una hora"); return; }
+      const [h, m] = v.split(":").map(Number);
+      if (h < DAY_RESET_HOUR) { toast(`Tiene que ser desde las ${DAY_RESET_HOUR}:00`); return; }
+      const today = currentDay();
+      const [y, mo, d] = today.split("-").map(Number);
+      const when = new Date(y, mo - 1, d, h, m, 0);
+      if (when > new Date()) { toast("Esa hora todavía no llegó"); return; }
+      setWake(today, when);
+      closeWakeModal();
+      render();
+      toast("Hora de despertar guardada");
+    }
+
     // ---------- Render ----------
     // El "día" arranca a esta hora: un cigarrillo antes de las 5am cuenta en la jornada anterior.
     const DAY_RESET_HOUR = 5;
@@ -397,11 +438,6 @@
       return localDate(dt);
     }
 
-    // Minutos transcurridos desde el arranque del día lógico (5am). Las horas antes
-    // de las 5 pertenecen al día anterior, así que quedan "tarde" (>19h).
-    function minsIntoDay(h, mi) { return ((h - DAY_RESET_HOUR) * 60 + mi + 1440) % 1440; }
-    function minsIntoDayTs(ts) { return minsIntoDay(+ts.slice(11, 13), +ts.slice(14, 16)); }
-
     function groupByDay() {
       const map = new Map();
       for (const e of events) {
@@ -413,8 +449,6 @@
 
     // Días que el usuario dejó expandidos (se mantiene entre renders)
     const expandedDays = new Set();
-    // Rango del gráfico de evolución (días).
-    let chartRange = 7;
 
     function eventsForDay(day) {
       return events.filter(e => tsToDate(e.ts) === day).sort((a, b) => a.ts.localeCompare(b.ts));
@@ -439,21 +473,50 @@
       return r ? `${h}h${r < 10 ? "0" + r : r}` : `${h}h`;
     }
 
-    // Compara hoy contra ayer "a esta hora" (mismo tiempo transcurrido desde las 5am).
+    // Instante en que "arranca" un día: la hora de despertar si se pide y está marcada;
+    // si no, las 5:00 de ese día.
+    function dayStartMs(day, useWake) {
+      const w = useWake ? wakeFor(day) : null;
+      if (w) return new Date(w.ts).getTime();
+      const [y, m, d] = day.split("-").map(Number);
+      return new Date(y, m - 1, d, DAY_RESET_HOUR, 0).getTime();
+    }
+
+    // Compara hoy contra ayer a igual tiempo transcurrido desde que arrancó cada día.
+    // Se usa la hora de despertar solo si están marcadas las DOS (si falta una, medir
+    // una desde el despertar y la otra desde las 5:00 sería injusto): si no, 5:00 para ambas.
     function paceVsYesterday() {
       const today = currentDay();
       const yesterday = dayOffsetFromToday(-1);
-      const byDay = groupByDay();
-      const todayN = byDay.get(today) || 0;
+      const todayN = groupByDay().get(today) || 0;
       const yEvents = eventsForDay(yesterday);
-      const nowM = minsIntoDay(new Date().getHours(), new Date().getMinutes());
-      const ySoFar = yEvents.filter(e => minsIntoDayTs(e.ts) <= nowM).length;
-      return { today, yesterday, todayN, ySoFar, yHasData: yEvents.length > 0 };
+      const useWake = !!(wakeFor(today) && wakeFor(yesterday));
+      const elapsed = Math.max(0, Date.now() - dayStartMs(today, useWake));   // ms
+      const yStart = dayStartMs(yesterday, useWake);
+      const ySoFar = yEvents.filter(e => new Date(e.ts).getTime() - yStart <= elapsed).length;
+      return { today, yesterday, todayN, ySoFar, yHasData: yEvents.length > 0, useWake, elapsed };
+    }
+
+    // Botón de despertar + nota explicando contra qué se está comparando.
+    function updateWakeUI(p) {
+      const tw = wakeFor(p.today), yw = wakeFor(p.yesterday);
+      const btn = $("wakeBtn");
+      btn.textContent = tw ? `☀️ Despertaste ${tw.ts.slice(11, 16)}` : "☀️ Me desperté";
+      btn.classList.toggle("set", !!tw);
+      let note = "";
+      if (p.yHasData) {
+        if (!tw) note = "Marcalo al despertar y comparo parejo con ayer.";
+        else if (!yw) note = "Ayer no marcaste el despertar: comparo desde las 5:00.";
+        else note = `Ayer te despertaste ${yw.ts.slice(11, 16)}.`;
+      }
+      $("wakeNote").textContent = note;
     }
 
     // Actualiza solo el héroe (número + comparación). Corre en cada render y cada minuto.
     function updateHero() {
-      const { todayN, ySoFar, yHasData } = paceVsYesterday();
+      const p = paceVsYesterday();
+      updateWakeUI(p);
+      const { todayN, ySoFar, yHasData } = p;
       const countEl = $("todayCount");
       const subEl = $("todaySub");
       countEl.textContent = todayN;
@@ -463,10 +526,13 @@
           : (todayN === 1 ? "1 cigarrillo hoy" : `${todayN} cigarrillos hoy`) + " · sin día anterior para comparar";
         return;
       }
+      const base = p.useWake
+        ? `A ${fmtDur(p.elapsed / 60000)} de despertar, ayer: ${ySoFar}`
+        : `Ayer a esta hora: ${ySoFar}`;
       const diff = todayN - ySoFar;
-      if (diff < 0) { countEl.classList.add("ahead"); subEl.textContent = `Ayer a esta hora: ${ySoFar} · vas ${-diff} menos 🟢`; }
-      else if (diff > 0) { countEl.classList.add("behind"); subEl.textContent = `Ayer a esta hora: ${ySoFar} · vas ${diff} más 🔴`; }
-      else { countEl.classList.add("tie"); subEl.textContent = `Ayer a esta hora: ${ySoFar} · igual que ayer`; }
+      if (diff < 0) { countEl.classList.add("ahead"); subEl.textContent = `${base} · vas ${-diff} menos 🟢`; }
+      else if (diff > 0) { countEl.classList.add("behind"); subEl.textContent = `${base} · vas ${diff} más 🔴`; }
+      else { countEl.classList.add("tie"); subEl.textContent = `${base} · igual que ayer`; }
     }
 
     function render() {
@@ -547,6 +613,13 @@
           const times = document.createElement("div");
           times.className = "day-times";
           const dayEvents = eventsForDay(d);
+          const wk = wakeFor(d);
+          if (wk) {
+            const wchip = document.createElement("div");
+            wchip.className = "time-chip wake";
+            wchip.textContent = `☀️ ${wk.ts.slice(11, 16)}`;
+            times.appendChild(wchip);
+          }
           dayEvents.forEach((e, i) => {
             const hhmm = e.ts.slice(11, 16);
             let gap = "";
@@ -578,63 +651,11 @@
         }
       }
 
-      const unsynced = events.filter(e => !e.synced).length;
-      $("undoBtn").disabled = unsynced === 0;
+      const unsyncedCigs = events.filter(e => !e.synced).length;
+      const unsynced = unsyncedCigs + wakes.filter(w => !w.synced).length;
+      $("undoBtn").disabled = unsyncedCigs === 0;
       const sb = $("syncBtn");
       sb.textContent = unsynced > 0 ? `☁︎ Sincronizar (${unsynced})` : "☁︎ Sincronizado";
-
-      renderChart(chartRange);
-    }
-
-    // Gráfico de evolución: cigarrillos por día en el rango elegido (7/30/90 días).
-    function renderChart(range) {
-      const el = $("evChart");
-      el.innerHTML = "";
-      const byDay = groupByDay();
-      const today = currentDay();
-
-      const arr = [];
-      for (let back = range - 1; back >= 0; back--) {
-        const key = dayOffsetFromToday(-back);
-        arr.push({ key, count: byDay.get(key) || 0, isToday: key === today });
-      }
-
-      const maxC = Math.max(1, ...arr.map(d => d.count));
-      const yTop = Math.max(4, Math.ceil(maxC / 4) * 4);
-      const H = 150;
-      el.style.height = (H + 22) + "px";
-
-      // Líneas guía (0, medio, tope)
-      [0, yTop / 2, yTop].forEach(v => {
-        const y = H - (v / yTop) * H;
-        const gl = document.createElement("div"); gl.className = "gl"; gl.style.top = y + "px"; el.appendChild(gl);
-        const lb = document.createElement("div"); lb.className = "gl-lbl"; lb.style.top = y + "px"; lb.textContent = Math.round(v); el.appendChild(lb);
-      });
-
-      const bars = document.createElement("div");
-      bars.className = "bars"; bars.style.position = "relative";
-      const labelEvery = range <= 7 ? 1 : range <= 30 ? 5 : 15;
-      const wd = ["do", "lu", "ma", "mi", "ju", "vi", "sá"];
-      arr.forEach((d, i) => {
-        const col = document.createElement("div");
-        col.className = "col" + (d.isToday ? " is-today" : "");
-        const track = document.createElement("div");
-        track.className = "track"; track.style.height = H + "px";
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        bar.style.height = Math.max(d.count > 0 ? 2 : 0, (d.count / yTop) * H) + "px";
-        track.appendChild(bar);
-        const dd = new Date(d.key + "T12:00:00");
-        let xl = "";
-        if (d.isToday) xl = "hoy";
-        else if ((arr.length - 1 - i) % labelEvery === 0) xl = range <= 7 ? wd[dd.getDay()] : String(dd.getDate());
-        const x = document.createElement("div");
-        x.className = "xlbl"; x.textContent = xl;
-        col.appendChild(track); col.appendChild(x);
-        col.title = `${dd.toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })}: ${d.count}`;
-        bars.appendChild(col);
-      });
-      el.appendChild(bars);
     }
 
     function prettyDate(d) {
@@ -690,15 +711,56 @@
       el.className = "sync-status" + (cls ? " " + cls : "");
     }
 
-    function ghApi() {
-      return `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodeURIComponent(config.path).replace(/%2F/g, "/")}`;
-    }
+    const CSV_HEADER = "id,timestamp,date,time\n";
+
     function ghHeaders() {
       return {
         "Authorization": "Bearer " + config.token,
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"
       };
+    }
+    function ghUrl(path) {
+      return `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}`;
+    }
+    // Los despertares viven en un archivo aparte, junto al de cigarrillos.
+    function wakePath() { return config.path.replace(/[^/]*$/, "wakeups.csv"); }
+
+    // Lee un archivo del repo. Si no existe devuelve { sha: null, text: "" }.
+    async function ghGet(path) {
+      const res = await fetch(`${ghUrl(path)}?ref=${encodeURIComponent(config.branch)}`, { headers: ghHeaders() });
+      if (res.status === 200) {
+        const data = await res.json();
+        return { sha: data.sha, text: data.content ? base64ToUtf8(data.content.replace(/\n/g, "")) : "" };
+      }
+      if (res.status === 404) return { sha: null, text: "" };
+      if (res.status === 401) throw new Error("Token inválido o sin permisos (401).");
+      if (res.status === 403) throw new Error("Sin permiso de escritura (403). Revisá el scope 'Contents'.");
+      throw new Error("Error al leer: HTTP " + res.status);
+    }
+
+    async function ghPut(path, text, message, sha) {
+      const body = { message, content: utf8ToBase64(text), branch: config.branch };
+      if (sha) body.sha = sha;
+      const res = await fetch(ghUrl(path), { method: "PUT", headers: ghHeaders(), body: JSON.stringify(body) });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(`No se pudo guardar (HTTP ${res.status}). ${err.message || ""}`);
+      }
+    }
+
+    // Mezcla lo local con lo remoto por ID (unión; en un mismo ID gana lo local) y lo
+    // escribe de vuelta solo si cambió algo. Devuelve la lista resultante.
+    async function syncList(path, local, messageFor) {
+      const remote = await ghGet(path);
+      const map = new Map();
+      for (const e of parseCsv(remote.text)) map.set(e.id, e);
+      for (const e of local) map.set(e.id, { id: e.id, ts: e.ts, synced: true });
+      const merged = [...map.values()].sort((a, b) => a.ts.localeCompare(b.ts));
+      if (!remote.sha && merged.length === 0) return merged;   // nada que crear
+      const csv = eventsToCsv(merged);
+      if (csv !== remote.text) await ghPut(path, csv, messageFor(merged), remote.sha);
+      return merged;
     }
 
     async function sync() {
@@ -707,58 +769,23 @@
         openSettings();
         return;
       }
-      const api = ghApi();
-      const headers = ghHeaders();
 
       setSyncStatus("Sincronizando…");
       $("syncBtn").disabled = true;
       try {
-        // 1) Leer archivo remoto (si existe)
-        let sha = null;
-        let remoteEvents = [];
-        const getRes = await fetch(`${api}?ref=${encodeURIComponent(config.branch)}`, { headers });
-        if (getRes.status === 200) {
-          const data = await getRes.json();
-          sha = data.sha;
-          if (data.content) remoteEvents = parseCsv(base64ToUtf8(data.content.replace(/\n/g, "")));
-        } else if (getRes.status === 404) {
-          sha = null; // archivo nuevo
-        } else if (getRes.status === 401) {
-          throw new Error("Token inválido o sin permisos (401).");
-        } else if (getRes.status === 403) {
-          throw new Error("Sin permiso de escritura (403). Revisá el scope 'Contents'.");
-        } else {
-          throw new Error("Error al leer: HTTP " + getRes.status);
-        }
-
-        // 2) Merge por ID (unión)
-        const map = new Map();
-        for (const e of remoteEvents) map.set(e.id, e);
-        for (const e of events) map.set(e.id, { id: e.id, ts: e.ts, synced: true });
-        const merged = [...map.values()].sort((a, b) => a.ts.localeCompare(b.ts));
-
-        // 3) Escribir de vuelta
-        const csv = eventsToCsv(merged);
-        const body = {
-          message: `data: sync ${merged.length} cigarrillos (${new Date().toISOString()})`,
-          content: utf8ToBase64(csv),
-          branch: config.branch
-        };
-        if (sha) body.sha = sha;
-
-        const putRes = await fetch(api, { method: "PUT", headers, body: JSON.stringify(body) });
-        if (!putRes.ok) {
-          const err = await putRes.json().catch(() => ({}));
-          throw new Error(`No se pudo guardar (HTTP ${putRes.status}). ${err.message || ""}`);
-        }
-
-        // 4) Estado local = verdad global
-        events = merged;
+        const stamp = new Date().toISOString();
+        // 1) Cigarrillos
+        events = await syncList(config.path, events, m => `data: sync ${m.length} cigarrillos (${stamp})`);
         saveEvents();
+        // 2) Horas de despertar
+        wakes = await syncList(wakePath(), wakes, m => `data: sync ${m.length} despertares (${stamp})`);
+        saveWakes();
+
         render();
         setSyncStatus("✓ Sincronizado", "ok");
         toast("☁︎ Sincronizado");
       } catch (e) {
+        render();
         setSyncStatus("✕ " + e.message, "err");
         toast("Error al sincronizar");
       } finally {
@@ -766,39 +793,27 @@
       }
     }
 
-    // Borra TODO: los registros locales y el archivo remoto (lo deja solo con encabezado).
+    // Borra TODO: registros locales y archivos remotos (los deja solo con encabezado).
     async function resetAll() {
       const n = events.length;
       if (!confirm(`¿Borrar TODOS los registros (${n} en este celular y los de GitHub) y empezar de cero?\n\nEsta acción no se puede deshacer.`)) return;
 
       // 1) Limpiar local
       events = [];
+      wakes = [];
       saveEvents();
+      saveWakes();
       render();
 
-      // 2) Limpiar remoto (sobrescribir con solo el encabezado)
+      // 2) Limpiar remoto (sobrescribir con solo el encabezado; el de despertares solo si existe)
       if (config.token) {
         setSyncStatus("Borrando en GitHub…");
         try {
-          const api = ghApi();
-          const headers = ghHeaders();
-          let sha = null;
-          const getRes = await fetch(`${api}?ref=${encodeURIComponent(config.branch)}`, { headers });
-          if (getRes.status === 200) { sha = (await getRes.json()).sha; }
-          else if (getRes.status !== 404) { throw new Error("HTTP " + getRes.status); }
-
-          const body = {
-            message: `data: reset — empezar de cero (${new Date().toISOString()})`,
-            content: utf8ToBase64("id,timestamp,date,time\n"),
-            branch: config.branch
-          };
-          if (sha) body.sha = sha;
-
-          const putRes = await fetch(api, { method: "PUT", headers, body: JSON.stringify(body) });
-          if (!putRes.ok) {
-            const err = await putRes.json().catch(() => ({}));
-            throw new Error(`HTTP ${putRes.status}. ${err.message || ""}`);
-          }
+          const stamp = new Date().toISOString();
+          const cig = await ghGet(config.path);
+          await ghPut(config.path, CSV_HEADER, `data: reset — empezar de cero (${stamp})`, cig.sha);
+          const wk = await ghGet(wakePath());
+          if (wk.sha) await ghPut(wakePath(), CSV_HEADER, `data: reset despertares (${stamp})`, wk.sha);
           setSyncStatus("✓ Todo borrado — listo para empezar de cero", "ok");
         } catch (e) {
           setSyncStatus("✕ Se borró en el celu, pero falló en GitHub: " + e.message, "err");
@@ -842,15 +857,14 @@
     $("cfgCancel").addEventListener("click", closeSettings);
     $("cfgSave").addEventListener("click", saveSettings);
     $("cfgReset").addEventListener("click", resetAll);
-    $("rangeToggle").addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-range]");
-      if (!b) return;
-      chartRange = +b.dataset.range;
-      [...$("rangeToggle").children].forEach(x => x.classList.toggle("active", x === b));
-      renderChart(chartRange);
-    });
     $("settingsModal").addEventListener("click", (e) => {
       if (e.target === $("settingsModal")) closeSettings();
+    });
+    $("wakeBtn").addEventListener("click", onWakeTap);
+    $("wakeCancel").addEventListener("click", closeWakeModal);
+    $("wakeSave").addEventListener("click", saveWakeTime);
+    $("wakeModal").addEventListener("click", (e) => {
+      if (e.target === $("wakeModal")) closeWakeModal();
     });
 
     // Service worker (offline)

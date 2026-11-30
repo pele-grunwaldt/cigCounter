@@ -49,6 +49,18 @@ desde la computadora (o desde Claude Code), hacés `git pull` y analizás los da
 | `date`     | `2026-07-20`               | fecha local (para agrupar por día)   |
 | `time`     | `15:04:05`                 | hora local                           |
 
+### Hora de despertar (`data/wakeups.csv`)
+
+Mismo formato, un registro por día (`id` = `w` + fecha del día, ej. `w2026-07-23`).
+Se marca con el botón **☀️ Me desperté** de la tarjeta de hoy (un toque registra
+"ahora"; tocándolo de nuevo se corrige la hora). La app lo usa para comparar hoy
+con ayer **a igual tiempo transcurrido desde que despertaste cada día**, en vez de
+desde una hora fija. Si falta la hora de alguno de los dos días, compara desde las
+5:00 para ambos, así nunca mezcla criterios. Va en un archivo aparte para no tocar
+`cigarettes.csv`.
+
+> El "día" arranca a las 5:00: un cigarrillo a las 00:15 cuenta en el día anterior.
+
 ## Análisis desde la computadora / Claude Code
 
 ```bash
