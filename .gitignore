@@ -1,0 +1,4 @@
+# Nunca subir claves de firma ni sus contraseñas
+*.keystore
+*.jks
+signing-key-info.txt

@@ -34,9 +34,3 @@ Como los registros viven solo en el teléfono, **se pierden si borrás los datos
 navegador o desinstalás la app**. En ⚙️ → **Guardar una copia de mis datos** se genera
 un archivo `cigcounter-AAAA-MM-DD.json` (cigarrillos y horas de despertar) que podés
 mandarte por mail o guardar en Archivos/Drive.
-
-## Archivos de datos históricos
-
-`data/cigarettes.csv` (y `data/wakeups.csv`, si existe) son los registros que se
-sincronizaron con GitHub **antes** de dejar la sincronización. Ya no se actualizan,
-pero quedan como respaldo de ese período.
